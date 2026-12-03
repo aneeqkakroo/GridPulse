@@ -1,8 +1,8 @@
 """Shared producer building blocks: a reliable Kafka producer and a file-based watermark."""
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from confluent_kafka import Producer
 

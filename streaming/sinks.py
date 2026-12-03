@@ -3,7 +3,7 @@
     Replayable source (Kafka) + checkpoint + idempotent sink = effectively exactly-once.
 """
 import os
-from typing import Callable
+from collections.abc import Callable
 
 import psycopg
 from pyspark.sql import DataFrame

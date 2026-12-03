@@ -1,0 +1,8 @@
+line-length = 120
+target-version = "py310"   # the Spark image runs Python 3.10; producers run 3.12
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]   # pycodestyle, pyflakes, import order, bugbear, modern syntax
+
+[lint.isort]
+known-first-party = ["common", "carbon", "elexon", "chaos", "transforms", "sinks"]

@@ -16,3 +16,6 @@ checkpoints/
 
 # OS / editor junk
 .DS_Store
+# Tool caches
+.pytest_cache/
+.ruff_cache/

@@ -19,10 +19,25 @@ import os
 
 from pyspark.sql import DataFrame, SparkSession
 
-from sinks import (CARBON_COLUMNS, CARBON_UPSERT, GENERATION_COLUMNS, GENERATION_UPSERT,
-                   alerts_to_postgres_and_kafka, upsert_to_postgres)
-from transforms import (bronze, carbon_alerts, dead_letters, deduplicate_generation, generation_alerts,
-                        parse_carbon, parse_generation, valid_carbon, valid_generation)
+from sinks import (
+    CARBON_COLUMNS,
+    CARBON_UPSERT,
+    GENERATION_COLUMNS,
+    GENERATION_UPSERT,
+    alerts_to_postgres_and_kafka,
+    upsert_to_postgres,
+)
+from transforms import (
+    bronze,
+    carbon_alerts,
+    dead_letters,
+    deduplicate_generation,
+    generation_alerts,
+    parse_carbon,
+    parse_generation,
+    valid_carbon,
+    valid_generation,
+)
 
 BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
 BASE = "/opt/gridpulse"

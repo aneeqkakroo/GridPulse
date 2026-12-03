@@ -55,3 +55,32 @@ services:
       kafka:
         # Wait until Kafka passes its healthcheck, not just until it starts
         condition: service_healthy
+
+  spark:
+    # Spark 4.0 = the version behind current Databricks runtimes
+    image: apache/spark:4.0.1-python3
+    container_name: spark
+    # Local dev only: run as root so Spark can write to the bind-mounted data/ and checkpoints/ folders
+    user: root
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      # Spark runs INSIDE Docker, so it uses the INTERNAL listener
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - ./streaming:/opt/gridpulse/streaming     # our job code (edit on the Mac, Spark sees it)
+      - ./data:/opt/gridpulse/data               # output: bronze Parquet files
+      - ./checkpoints:/opt/gridpulse/checkpoints # Spark's offsets + state: survives restarts
+      - ivy-cache:/root/.ivy2                    # cache downloaded JARs so restarts are fast
+    ports:
+      - "4040:4040"   # Spark UI: jobs, micro-batches, streaming query progress
+    command:
+      - /opt/spark/bin/spark-submit
+      # The Kafka connector isn't bundled with Spark: download it (Scala 2.13 build, matches Spark 4.0.1)
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1
+      - /opt/gridpulse/streaming/stream_job.py
+
+volumes:
+  ivy-cache:

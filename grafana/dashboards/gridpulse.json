@@ -133,6 +133,30 @@
         "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15, "showPoints": "always", "pointSize": 4 }
       }, "overrides": [] },
       "options": { "legend": { "showLegend": false, "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Alerts (raised by the Spark streaming job)",
+      "description": "WIND_DROP and COAL_ONLINE come from 30-minute event-time windows; HIGH_CARBON from a stateless filter on regional forecasts.",
+      "gridPos": { "x": 0, "y": 23, "w": 24, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
+      "targets": [{
+        "refId": "A", "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT window_start AS \"Period\", severity AS \"Severity\", alert_type AS \"Type\", subject AS \"Subject\", message AS \"Message\", first_seen_at AS \"Raised at\"\nFROM alerts\nWHERE $__timeFilter(window_start)\nORDER BY window_start DESC, metric_value DESC\nLIMIT 100"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [
+        { "matcher": { "id": "byName", "options": "Severity" }, "properties": [
+          { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+          { "id": "mappings", "value": [ { "type": "value", "options": {
+            "critical": { "color": "red", "index": 0 },
+            "warning":  { "color": "orange", "index": 1 },
+            "info":     { "color": "blue", "index": 2 } } } ] },
+          { "id": "custom.width", "value": 100 } ] },
+        { "matcher": { "id": "byName", "options": "Type" },    "properties": [ { "id": "custom.width", "value": 130 } ] },
+        { "matcher": { "id": "byName", "options": "Subject" }, "properties": [ { "id": "custom.width", "value": 190 } ] }
+      ] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
     }
   ]
 }

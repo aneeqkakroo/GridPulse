@@ -92,6 +92,73 @@ def deduplicate_generation(valid: DataFrame, delay: str = "1 hour") -> DataFrame
     return valid.withWatermark("startTime", delay).dropDuplicates(["fuelType", "startTime"])
 
 
+# ---------------------------------------------------------------------------------------------
+# Alerts. Every alert has the same shape, so one sink handles them all:
+#   alert_type, subject, window_start, window_end, severity, message, metric_value
+# ---------------------------------------------------------------------------------------------
+WIND_DROP_MW = 1000          # wind falling by more than this within one settlement period
+HIGH_CARBON_GCO2 = 350       # regional forecast at or above this
+
+
+def generation_alerts(valid: DataFrame, delay: str = "1 hour") -> DataFrame:
+    """Windowed alerts on 30-minute event-time windows (aligned to settlement periods).
+
+    Runs on the NON-deduplicated stream (Spark can't chain dedup + window in update mode),
+    so every aggregate here is duplicate-insensitive: max, and first/last value by event time.
+    avg/sum/count would be skewed by duplicates.
+    """
+    windows = (
+        valid.withWatermark("startTime", delay)
+        .groupBy(F.window("startTime", "30 minutes"), "fuelType")
+        .agg(
+            F.min_by("generation", "startTime").alias("first_mw"),   # value at the EARLIEST reading
+            F.max_by("generation", "startTime").alias("last_mw"),    # value at the LATEST reading
+            F.max("generation").alias("max_mw"),
+        )
+        .withColumn("change_mw", F.col("last_mw") - F.col("first_mw"))
+    )
+
+    wind_drop = windows.filter((F.col("fuelType") == "WIND") & (F.col("change_mw") <= -WIND_DROP_MW)).select(
+        F.lit("WIND_DROP").alias("alert_type"),
+        F.lit("Wind").alias("subject"),
+        F.col("window.start").alias("window_start"),
+        F.col("window.end").alias("window_end"),
+        F.lit("warning").alias("severity"),
+        F.format_string("Wind fell %,d MW (%,d -> %,d MW) in one settlement period",
+                        -F.col("change_mw"), F.col("first_mw"), F.col("last_mw")).alias("message"),
+        F.col("change_mw").cast("double").alias("metric_value"),
+    )
+
+    coal_online = windows.filter((F.col("fuelType") == "COAL") & (F.col("max_mw") > 0)).select(
+        F.lit("COAL_ONLINE").alias("alert_type"),
+        F.lit("Coal").alias("subject"),
+        F.col("window.start").alias("window_start"),
+        F.col("window.end").alias("window_end"),
+        F.lit("critical").alias("severity"),
+        F.format_string("Coal generating %,d MW", F.col("max_mw")).alias("message"),
+        F.col("max_mw").cast("double").alias("metric_value"),
+    )
+
+    return wind_drop.unionByName(coal_online)
+
+
+def carbon_alerts(valid: DataFrame) -> DataFrame:
+    """Stateless rule: one row in, one alert out. No window or watermark needed."""
+    return valid.filter(
+        F.col("regionid").between(1, 14)                  # 15-18 are England/Scotland/Wales/GB totals
+        & (F.col("forecast") >= HIGH_CARBON_GCO2)
+    ).select(
+        F.lit("HIGH_CARBON").alias("alert_type"),
+        F.col("shortname").alias("subject"),
+        F.col("period_from").alias("window_start"),
+        F.col("period_to").alias("window_end"),
+        F.lit("info").alias("severity"),
+        F.format_string("%s forecast at %d gCO2/kWh (%s)",
+                        F.col("shortname"), F.col("forecast"), F.col("intensity_index")).alias("message"),
+        F.col("forecast").cast("double").alias("metric_value"),
+    )
+
+
 def bronze(kafka_df: DataFrame) -> DataFrame:
     """Every raw message exactly as received, plus its Kafka coordinates. Nothing is filtered out."""
     return kafka_df.select(

@@ -1,162 +1,991 @@
 {
-  "uid": "gridpulse",
-  "title": "GridPulse: GB electricity grid (live)",
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
   "description": "Live GB generation mix and regional carbon intensity, streamed Elexon/Carbon Intensity API -> Kafka -> Spark -> Postgres.",
-  "tags": ["gridpulse", "streaming"],
-  "timezone": "Europe/London",
-  "editable": false,
-  "refresh": "30s",
-  "schemaVersion": 39,
-  "time": { "from": "now-12h", "to": "now" },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 2,
+  "links": [],
   "panels": [
     {
-      "id": 1,
-      "type": "stat",
-      "title": "Low-carbon share (last complete 30 min)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
       "description": "Wind + nuclear + biomass + hydro as a share of domestic generation.",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "table", "rawQuery": true,
-        "rawSql": "SELECT window_start AS time, low_carbon_pct AS \"Low-carbon %\"\nFROM grid_mix_30min\nWHERE is_complete\nORDER BY window_start DESC\nLIMIT 1"
-      }],
-      "fieldConfig": { "defaults": {
-        "unit": "percent", "decimals": 1,
-        "thresholds": { "mode": "absolute", "steps": [
-          { "color": "red", "value": null }, { "color": "orange", "value": 30 }, { "color": "green", "value": 50 } ] }
-      }, "overrides": [] },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none" }
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "green",
+                "value": 50
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT window_start AS time, low_carbon_pct AS \"Low-carbon %\"\nFROM grid_mix_30min\nWHERE is_complete\nORDER BY window_start DESC\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Low-carbon share (last complete 30 min)",
+      "type": "stat"
     },
     {
-      "id": 2,
-      "type": "stat",
-      "title": "Net imports (last complete 30 min)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
       "description": "Sum of all interconnectors. Positive = GB importing, negative = exporting.",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "table", "rawQuery": true,
-        "rawSql": "SELECT window_start AS time, net_imports_mw AS \"Net imports\"\nFROM grid_mix_30min\nWHERE is_complete\nORDER BY window_start DESC\nLIMIT 1"
-      }],
-      "fieldConfig": { "defaults": {
-        "unit": "suffix: MW", "decimals": 0,
-        "thresholds": { "mode": "absolute", "steps": [ { "color": "blue", "value": null } ] }
-      }, "overrides": [] },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none" }
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "suffix: MW"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT window_start AS time, net_imports_mw AS \"Net imports\"\nFROM grid_mix_30min\nWHERE is_complete\nORDER BY window_start DESC\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Net imports (last complete 30 min)",
+      "type": "stat"
     },
     {
-      "id": 3,
-      "type": "stat",
-      "title": "Greenest region right now",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
       "description": "Lowest forecast carbon intensity (gCO2/kWh) among the 14 GB regions.",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "table", "rawQuery": true,
-        "rawSql": "SELECT region_name || ' (' || forecast_gco2_kwh || ' g)' AS \"Region\"\nFROM carbon_latest\nWHERE region_id BETWEEN 1 AND 14  -- 15-18 are England/Scotland/Wales/GB totals\nORDER BY forecast_gco2_kwh\nLIMIT 1"
-      }],
-      "fieldConfig": { "defaults": {
-        "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null } ] }
-      }, "overrides": [] },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/.*/", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" }
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT region_name || ' (' || forecast_gco2_kwh || ' g)' AS \"Region\"\nFROM carbon_latest\nWHERE region_id BETWEEN 1 AND 14  -- 15-18 are England/Scotland/Wales/GB totals\nORDER BY forecast_gco2_kwh\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Greenest region right now",
+      "type": "stat"
     },
     {
-      "id": 4,
-      "type": "stat",
-      "title": "Data freshness",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
       "description": "Time since the newest Elexon reading was published. Turns red if the pipeline stalls.",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "table", "rawQuery": true,
-        "rawSql": "SELECT extract(epoch FROM now() - max(publish_time))::int AS \"Age\"\nFROM generation_readings"
-      }],
-      "fieldConfig": { "defaults": {
-        "unit": "s",
-        "thresholds": { "mode": "absolute", "steps": [
-          { "color": "green", "value": null }, { "color": "orange", "value": 900 }, { "color": "red", "value": 1800 } ] }
-      }, "overrides": [] },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none" }
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 900
+              },
+              {
+                "color": "red",
+                "value": 1800
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT extract(epoch FROM now() - max(publish_time))::int AS \"Age\"\nFROM generation_readings",
+          "refId": "A"
+        }
+      ],
+      "title": "Data freshness",
+      "type": "stat"
     },
     {
-      "id": 5,
-      "type": "timeseries",
-      "title": "Generation mix by category (MW, 5-minute)",
-      "gridPos": { "x": 0, "y": 5, "w": 16, "h": 10 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "time_series", "rawQuery": true,
-        "rawSql": "SELECT r.start_time AS \"time\", c.category AS metric, sum(r.generation_mw) AS value\nFROM generation_readings r\nJOIN fuel_categories c USING (fuel_type)\nWHERE $__timeFilter(r.start_time)\nGROUP BY 1, 2\nORDER BY 1"
-      }],
-      "fieldConfig": { "defaults": {
-        "unit": "suffix: MW", "decimals": 0,
-        "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 60, "stacking": { "mode": "normal", "group": "A" }, "showPoints": "never" }
-      }, "overrides": [
-        { "matcher": { "id": "byName", "options": "low_carbon" },     "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } } ] },
-        { "matcher": { "id": "byName", "options": "fossil" },         "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } } ] },
-        { "matcher": { "id": "byName", "options": "interconnector" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "blue" } } ] },
-        { "matcher": { "id": "byName", "options": "storage" },        "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "purple" } } ] },
-        { "matcher": { "id": "byName", "options": "other" },          "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "text" } } ] }
-      ] },
-      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } }
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 0,
+        "y": 5
+      },
+      "id": 10,
+      "options": {
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value"
+          ]
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^generation_mw$/",
+          "values": true
+        },
+        "sort": "desc",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "dataset": "gridpulse",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(c.label, r.fuel_type) AS fuel,\n       r.generation_mw\nFROM generation_readings r\nJOIN fuel_categories c USING (fuel_type)\nWHERE r.start_time = (SELECT max(start_time) FROM generation_readings)  -- latest 5-minute reading\n  AND c.category <> 'interconnector'                                   -- domestic generation only\n  AND r.generation_mw > 0\nORDER BY r.generation_mw DESC;",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Generation Percentage by Fuel Type (MW, Last 5-minute)",
+      "type": "piechart"
     },
     {
-      "id": 6,
-      "type": "bargauge",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
+      "description": "Official DNO licence-area boundaries (NESO, 2024), filled by each region's latest carbon intensity forecast. Hover a region for details.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "max": 400,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 100
+              },
+              {
+                "color": "orange",
+                "value": 200
+              },
+              {
+                "color": "red",
+                "value": 300
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "forecast_gco2_kwh"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: g"
+              },
+              {
+                "id": "displayName",
+                "value": "Carbon intensity"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "region_name"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Region"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "intensity_index"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Index"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "region_id|latitude|longitude"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 18,
+        "w": 8,
+        "x": 16,
+        "y": 5
+      },
+      "id": 9,
+      "options": {
+        "basemap": {
+          "name": "Basemap (hidden)",
+          "opacity": 0,
+          "type": "osm-standard"
+        },
+        "controls": {
+          "mouseWheelZoom": false,
+          "showAttribution": false,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": false,
+          "showZoom": false
+        },
+        "layers": [
+          {
+            "config": {
+              "dataStyle": {
+                "color": {
+                  "field": "forecast_gco2_kwh",
+                  "fixed": "green"
+                }
+              },
+              "idField": "region_id",
+              "rules": [],
+              "src": "public/maps/gb_regions.geojson",
+              "style": {
+                "color": {
+                  "fixed": "#1f1f1f"
+                },
+                "lineWidth": 1.5,
+                "opacity": 1
+              }
+            },
+            "name": "Regions",
+            "opacity": 1,
+            "tooltip": true,
+            "type": "dynamic-geojson"
+          },
+          {
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "#000000"
+                },
+                "opacity": 1,
+                "size": {
+                  "fixed": 0
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "text": {
+                  "field": "forecast_gco2_kwh",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "name": "Labels",
+            "tooltip": false,
+            "type": "markers"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "coords",
+          "lat": 55.3,
+          "lon": -3.3,
+          "noRepeat": false,
+          "zoom": 5.4
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT c.region_id, c.region_name, c.forecast_gco2_kwh, c.intensity_index,\n       l.latitude, l.longitude          -- label position\nFROM carbon_latest c\nJOIN region_locations l USING (region_id)  -- regions 1-14 only (15-18 are national totals)",
+          "refId": "A"
+        }
+      ],
       "title": "Carbon intensity by region (gCO2/kWh, latest forecast)",
-      "gridPos": { "x": 16, "y": 5, "w": 8, "h": 18 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "table", "rawQuery": true,
-        "rawSql": "SELECT region_name, forecast_gco2_kwh\nFROM carbon_latest\nWHERE region_id BETWEEN 1 AND 14\nORDER BY forecast_gco2_kwh"
-      }],
-      "fieldConfig": { "defaults": {
-        "unit": "suffix: g", "min": 0, "max": 400,
-        "thresholds": { "mode": "absolute", "steps": [
-          { "color": "green", "value": null }, { "color": "yellow", "value": 100 }, { "color": "orange", "value": 200 }, { "color": "red", "value": 300 } ] }
-      }, "overrides": [] },
-      "options": { "orientation": "horizontal", "displayMode": "gradient", "showUnfilled": true,
-        "reduceOptions": { "calcs": [], "fields": "/forecast_gco2_kwh/", "values": true } }
+      "type": "geomap"
     },
     {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 60,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "suffix: MW"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low_carbon"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fossil"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "interconnector"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "storage"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "other"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "text",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 16,
+        "x": 0,
+        "y": 13
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT r.start_time AS \"time\", c.category AS metric, sum(r.generation_mw) AS value\nFROM generation_readings r\nJOIN fuel_categories c USING (fuel_type)\nWHERE $__timeFilter(r.start_time)\nGROUP BY 1, 2\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Generation mix by category (MW, 5-minute)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
       "id": 7,
-      "type": "timeseries",
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT window_start AS \"time\", low_carbon_pct AS \"Low-carbon %\"\nFROM grid_mix_30min\nWHERE $__timeFilter(window_start)\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
       "title": "Low-carbon share per 30-minute settlement period (%)",
-      "gridPos": { "x": 0, "y": 15, "w": 16, "h": 8 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "time_series", "rawQuery": true,
-        "rawSql": "SELECT window_start AS \"time\", low_carbon_pct AS \"Low-carbon %\"\nFROM grid_mix_30min\nWHERE $__timeFilter(window_start)\nORDER BY 1"
-      }],
-      "fieldConfig": { "defaults": {
-        "unit": "percent", "min": 0, "max": 100, "color": { "mode": "fixed", "fixedColor": "green" },
-        "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15, "showPoints": "always", "pointSize": 4 }
-      }, "overrides": [] },
-      "options": { "legend": { "showLegend": false, "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } }
+      "type": "timeseries"
     },
     {
-      "id": 8,
-      "type": "table",
-      "title": "Alerts (raised by the Spark streaming job)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "gridpulse-pg"
+      },
       "description": "WIND_DROP and COAL_ONLINE come from 30-minute event-time windows; HIGH_CARBON from a stateless filter on regional forecasts.",
-      "gridPos": { "x": 0, "y": 23, "w": 24, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "gridpulse-pg" },
-      "targets": [{
-        "refId": "A", "editorMode": "code", "format": "table", "rawQuery": true,
-        "rawSql": "SELECT window_start AS \"Period\", severity AS \"Severity\", alert_type AS \"Type\", subject AS \"Subject\", message AS \"Message\", first_seen_at AS \"Raised at\"\nFROM alerts\nWHERE $__timeFilter(window_start)\nORDER BY window_start DESC, metric_value DESC\nLIMIT 100"
-      }],
-      "fieldConfig": { "defaults": {}, "overrides": [
-        { "matcher": { "id": "byName", "options": "Severity" }, "properties": [
-          { "id": "custom.cellOptions", "value": { "type": "color-background" } },
-          { "id": "mappings", "value": [ { "type": "value", "options": {
-            "critical": { "color": "red", "index": 0 },
-            "warning":  { "color": "orange", "index": 1 },
-            "info":     { "color": "blue", "index": 2 } } } ] },
-          { "id": "custom.width", "value": 100 } ] },
-        { "matcher": { "id": "byName", "options": "Type" },    "properties": [ { "id": "custom.width", "value": 130 } ] },
-        { "matcher": { "id": "byName", "options": "Subject" }, "properties": [ { "id": "custom.width", "value": 190 } ] }
-      ] },
-      "options": { "showHeader": true, "cellHeight": "sm" }
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "critical": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "info": {
+                        "color": "blue",
+                        "index": 2
+                      },
+                      "warning": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Subject"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "id": 8,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT window_start AS \"Period\", severity AS \"Severity\", alert_type AS \"Type\", subject AS \"Subject\", message AS \"Message\", first_seen_at AS \"Raised at\"\nFROM alerts\nWHERE $__timeFilter(window_start)\nORDER BY window_start DESC, metric_value DESC\nLIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "title": "Alerts (raised by the Spark streaming job)",
+      "type": "table"
     }
-  ]
+  ],
+  "preload": false,
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "tags": [
+    "gridpulse",
+    "streaming"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-12h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "Europe/London",
+  "title": "GridPulse: GB electricity grid (live)",
+  "uid": "gridpulse",
+  "version": 5
 }

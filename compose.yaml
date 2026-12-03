@@ -1,0 +1,57 @@
+services:
+  kafka:
+    # Pinned version, not "latest", so the stack is reproducible
+    image: apache/kafka:4.2.0
+    container_name: kafka
+    ports:
+      # Only the EXTERNAL listener is exposed to your Mac.
+      # 9092 (internal) and 9093 (controller) stay inside Docker's network.
+      - "19092:19092"
+    environment:
+      # --- KRaft: this single node is both broker and controller (no ZooKeeper) ---
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # --- Listeners ---
+      # Where Kafka LISTENS (0.0.0.0 = accept connections on any interface)
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093
+      # What Kafka TELLS clients to reconnect to:
+      #   containers (kafka-ui, Spark) -> kafka:9092
+      #   your Mac (producers)         -> localhost:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:19092
+      # All listeners are unencrypted locally (production would use SSL/SASL)
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # --- Single-node settings ---
+      # Only 1 broker exists, so internal topics can't have more than 1 replica.
+      # Production would use 3 brokers and replication factor 3.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # Default partitions for new topics (partitions = unit of parallelism)
+      KAFKA_NUM_PARTITIONS: 3
+    healthcheck:
+      # "Healthy" = the broker actually answers API requests, not just "container started"
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+
+  kafka-ui:
+    image: kafbat/kafka-ui:v1.4.2
+    container_name: kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: gridpulse
+      # The UI runs INSIDE Docker, so it uses the INTERNAL address.
+      # "localhost" inside a container means the container itself, not your Mac.
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      kafka:
+        # Wait until Kafka passes its healthcheck, not just until it starts
+        condition: service_healthy

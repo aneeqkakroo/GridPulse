@@ -1,0 +1,45 @@
+# Runs on every push and pull request: lint, all tests, and a check that the compose file is valid.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # PySpark needs a Java runtime
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt "pyspark==4.0.1"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Producer tests
+        run: pytest tests/producers -q
+
+      - name: Spark tests
+        run: pytest tests/streaming -q
+
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose.yaml
+        run: |
+          cp .env.example .env
+          docker compose config --quiet

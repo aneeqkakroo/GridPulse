@@ -56,18 +56,48 @@ services:
         # Wait until Kafka passes its healthcheck, not just until it starts
         condition: service_healthy
 
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgres
+    environment:
+      # Values come from .env (git-ignored); see .env.example
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"   # so you can query it from the Mac (psql, DBeaver, VS Code)
+    volumes:
+      - pgdata:/var/lib/postgresql                        # data survives container restarts
+      - ./sql:/docker-entrypoint-initdb.d:ro              # schema + views, run on FIRST start only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   spark:
-    # Spark 4.0 = the version behind current Databricks runtimes
-    image: apache/spark:4.0.1-python3
+    # Spark 4.0 (the version behind current Databricks runtimes) + the psycopg Postgres driver
+    build:
+      context: .
+      dockerfile: docker/spark.Dockerfile
+    image: gridpulse-spark
     container_name: spark
     # Local dev only: run as root so Spark can write to the bind-mounted data/ and checkpoints/ folders
     user: root
     depends_on:
       kafka:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
     environment:
       # Spark runs INSIDE Docker, so it uses the INTERNAL listener
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # Inside Docker, Postgres is reachable by its service name
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: UTC   # all timestamps in UTC, end to end
     volumes:
       - ./streaming:/opt/gridpulse/streaming     # our job code (edit on the Mac, Spark sees it)
       - ./data:/opt/gridpulse/data               # output: bronze Parquet files
@@ -80,7 +110,11 @@ services:
       # The Kafka connector isn't bundled with Spark: download it (Scala 2.13 build, matches Spark 4.0.1)
       - --packages
       - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1
+      # Ship our helper modules to the Python workers (foreachBatch code runs there, not only in the driver)
+      - --py-files
+      - /opt/gridpulse/streaming/transforms.py,/opt/gridpulse/streaming/sinks.py
       - /opt/gridpulse/streaming/stream_job.py
 
 volumes:
   ivy-cache:
+  pgdata:

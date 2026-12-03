@@ -1,0 +1,3 @@
+# Only needed to rebuild grafana/maps/gb_regions.geojson (scripts/build_region_map.py)
+pyproj>=3.6,<4
+shapely>=2.0,<3

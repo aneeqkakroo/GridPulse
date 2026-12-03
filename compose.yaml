@@ -140,11 +140,15 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/gridpulse.json
+      # The map's "Dynamic GeoJSON" layer (colour shapes from query results) is still marked alpha
+      GF_PANELS_ENABLE_ALPHA: "true"
     ports:
       - "3000:3000"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro   # data source + dashboard provider
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro   # dashboard JSON (source of truth = git)
+      # GB region boundaries (built by scripts/build_region_map.py), served at public/maps/gb_regions.geojson
+      - ./grafana/maps/gb_regions.geojson:/usr/share/grafana/public/maps/gb_regions.geojson:ro
 
   spark:
     # Spark 4.0 (the version behind current Databricks runtimes) + the psycopg Postgres driver

@@ -8,7 +8,7 @@ Built to production patterns: data contracts, a dead-letter queue, deduplication
 
 ![GridPulse dashboard](docs/dashboard.jpg)
 
-*A real December afternoon: 32% low-carbon, 3.2 GW imported, Scotland at 0 gCO₂/kWh while South West England hit 385.*
+*A real December evening: 36% low-carbon, GB exporting 475 MW, Scotland at 0 gCO₂/kWh while South Wales and the South West hit 367–380, drawn on NESO's official region boundaries.*
 
 ---
 
@@ -133,6 +133,7 @@ All defences held.
 | **Aggregation in Postgres views, not Spark** | Chaining Spark's `dropDuplicates` with a window aggregation is only allowed in append mode, which would delay results by about 1.5 hours. Spark guarantees correct, deduplicated rows; SQL views (`date_bin`) aggregate them. |
 | **Alert maths is duplicate-insensitive** | Window alerts run on the non-deduplicated stream, so they use `max` and first/last-by-time instead of `avg`, `sum` or `count`. |
 | **Carbon data not deduplicated in Spark** | Forecasts get revised; the upsert keeps the *latest* value, while `dropDuplicates` would keep the first. |
+| **Choropleth from official boundaries** | Grafana's Dynamic GeoJSON layer joins query rows to shapes by `id`, so the map colours itself from live data. The boundary file is preprocessed once by a script in the repo (reproject, simplify, re-key) rather than edited by hand, so it can be rebuilt when NESO publishes a new version. |
 | **Provisioned Grafana** | The data source and dashboard live in git, so `make up` reproduces everything without manual clicking. |
 
 ---
@@ -166,6 +167,7 @@ scripts/        chaos_check.sh
 
 - [Elexon BMRS Insights API](https://bmrs.elexon.co.uk/api-documentation): `FUELINST`, instantaneous GB generation by fuel type, every 5 minutes
 - [National Grid ESO Carbon Intensity API](https://carbonintensity.org.uk/): regional carbon intensity forecasts, every 30 minutes
+- [NESO GIS Boundaries for GB DNO Licence Areas](https://www.neso.energy/data-portal/gis-boundaries-gb-dno-license-areas) (2024-05-03), under the NESO Open Data Licence: region shapes for the map. [`scripts/build_region_map.py`](scripts/build_region_map.py) reprojects them from British National Grid (EPSG:27700) to WGS84, simplifies them (2.9 MB → 137 KB) and maps NESO's licence-area codes to the API's region IDs.
 
 ## What I'd add next
 

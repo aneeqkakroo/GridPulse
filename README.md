@@ -8,7 +8,7 @@ Built to production patterns: data contracts, a dead-letter queue, deduplication
 
 ![GridPulse dashboard](docs/dashboard.jpg)
 
-*A real December evening: 36% low-carbon, GB exporting 475 MW, Scotland at 0 gCO₂/kWh while South Wales and the South West hit 367–380, drawn on NESO's official region boundaries.*
+*A real December evening: 36% low-carbon, GB exporting 1.3 GW, gas still the largest single source, and Scotland at 0 gCO₂/kWh while South Wales hit 388, drawn on NESO's official region boundaries.*
 
 ---
 

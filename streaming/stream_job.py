@@ -1,12 +1,19 @@
-"""GridPulse streaming job: Kafka -> parse + validate -> valid rows to console, invalid rows to the DLQ topic."""
+"""GridPulse streaming job (medallion layout).
+
+    Kafka grid.generation.raw
+      ├─► bronze   : every raw message           -> Parquet  data/bronze/generation
+      ├─► silver   : parsed + valid + deduped    -> Parquet  data/silver/generation
+      └─► DLQ      : invalid messages + reason   -> Kafka    grid.dlq
+"""
 import os
 
 from pyspark.sql import SparkSession
 
-from transforms import dead_letters, parse_generation, valid_generation
+from transforms import bronze, dead_letters, deduplicate_generation, parse_generation, valid_generation
 
 BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
-CHECKPOINTS = "/opt/gridpulse/checkpoints"
+BASE = "/opt/gridpulse"
+CHECKPOINTS = f"{BASE}/checkpoints"
 DLQ_TOPIC = "grid.dlq"
 
 spark = SparkSession.builder.appName("gridpulse-stream").getOrCreate()
@@ -21,21 +28,32 @@ raw = (
     .load()
 )
 
-parsed = parse_generation(raw)
-
-# Sink 1: valid, typed rows (console for now; Phase 3 replaces this with windows -> Postgres).
-valid_query = (
-    valid_generation(parsed).writeStream
-    .queryName("generation_valid")
-    .format("console")
-    .option("truncate", False)
-    .option("numRows", 5)
-    # Each query gets its OWN checkpoint folder: offsets + state, so restarts resume instead of reprocessing.
-    .option("checkpointLocation", f"{CHECKPOINTS}/generation_valid")
+# Bronze: archive everything as received. File sink + checkpoint = exactly-once output files.
+bronze_query = (
+    bronze(raw).writeStream
+    .queryName("generation_bronze")
+    .format("parquet")
+    .partitionBy("ingest_date")
+    .option("path", f"{BASE}/data/bronze/generation")
+    .option("checkpointLocation", f"{CHECKPOINTS}/generation_bronze")
+    .trigger(processingTime="30 seconds")  # batch up small messages: fewer, bigger files
     .start()
 )
 
-# Sink 2: invalid rows -> dead-letter topic, with the reason and source offset.
+parsed = parse_generation(raw)
+
+# Silver: valid, typed, deduplicated readings.
+silver_query = (
+    deduplicate_generation(valid_generation(parsed), delay="1 hour").writeStream
+    .queryName("generation_silver")
+    .format("parquet")
+    .option("path", f"{BASE}/data/silver/generation")
+    .option("checkpointLocation", f"{CHECKPOINTS}/generation_silver")
+    .trigger(processingTime="30 seconds")
+    .start()
+)
+
+# DLQ: invalid rows -> dead-letter topic, with the reason and source offset.
 dlq_query = (
     dead_letters(parsed).writeStream
     .queryName("generation_dlq")

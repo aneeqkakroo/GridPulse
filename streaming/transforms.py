@@ -47,6 +47,27 @@ def valid_generation(parsed: DataFrame) -> DataFrame:
     )
 
 
+def deduplicate_generation(valid: DataFrame, delay: str = "1 hour") -> DataFrame:
+    """Keep one row per (fuelType, startTime): the natural key of a reading.
+
+    The watermark bounds the state: Spark only remembers keys whose startTime is within `delay`
+    of the newest startTime seen, then forgets them. Without it, the set of seen keys grows forever.
+    Side effect: a row arriving MORE than `delay` behind the newest event time is dropped as too late.
+    """
+    return valid.withWatermark("startTime", delay).dropDuplicates(["fuelType", "startTime"])
+
+
+def bronze(kafka_df: DataFrame) -> DataFrame:
+    """Every raw message exactly as received, plus its Kafka coordinates. Nothing is filtered out."""
+    return kafka_df.select(
+        F.col("key").cast("string").alias("key"),
+        F.col("value").cast("string").alias("value"),
+        "topic", "partition", "offset",
+        F.col("timestamp").alias("kafka_timestamp"),
+        F.to_date("timestamp").alias("ingest_date"),   # partition column: one folder per day
+    )
+
+
 def dead_letters(parsed: DataFrame) -> DataFrame:
     """Rows that failed, shaped as Kafka messages (key + JSON value) for the DLQ topic.
 

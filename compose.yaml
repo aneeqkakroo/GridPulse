@@ -56,6 +56,55 @@ services:
         # Wait until Kafka passes its healthcheck, not just until it starts
         condition: service_healthy
 
+  kafka-init:
+    # One-shot job: create every topic with explicit settings, then exit.
+    # Explicit beats auto-create: auto-created topics get default partitions and nobody reviews them.
+    image: apache/kafka:4.2.0
+    container_name: kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for spec in grid.generation.raw:3 grid.carbon.regional.raw:3 grid.dlq:1 grid.alerts:1; do
+          topic=$${spec%%:*}; partitions=$${spec##*:}
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$topic" --partitions "$$partitions" --replication-factor 1 2>&1 | grep -v WARNING
+        done
+        echo "Topics ready"
+
+  producer-elexon:
+    build:
+      context: .
+      dockerfile: docker/producer.Dockerfile
+    image: gridpulse-producer
+    container_name: producer-elexon
+    command: ["python", "producers/elexon.py"]
+    restart: unless-stopped          # if it crashes, Docker starts it again; the watermark makes that safe
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092   # inside Docker -> INTERNAL listener
+    volumes:
+      - ./data:/app/data             # watermark files survive container rebuilds
+
+  producer-carbon:
+    image: gridpulse-producer        # same image, different command
+    container_name: producer-carbon
+    command: ["python", "producers/carbon.py"]
+    restart: unless-stopped
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      producer-elexon:
+        condition: service_started   # ensures the shared image is built first
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - ./data:/app/data
+
   postgres:
     image: postgres:18-alpine
     container_name: postgres
@@ -107,8 +156,8 @@ services:
     # Local dev only: run as root so Spark can write to the bind-mounted data/ and checkpoints/ folders
     user: root
     depends_on:
-      kafka:
-        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully   # topics must exist before Spark subscribes
       postgres:
         condition: service_healthy
     environment:

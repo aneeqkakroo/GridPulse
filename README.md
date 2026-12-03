@@ -1,5 +1,7 @@
 # GridPulse ⚡ Real-time GB electricity grid pipeline
 
+![CI](https://github.com/aneeqkakroo/GridPulse/actions/workflows/ci.yml/badge.svg)
+
 A streaming data pipeline that ingests **live Great Britain electricity data**, processes it with **Kafka and Spark Structured Streaming**, and serves a **live Grafana dashboard** showing how green the grid is right now: generation mix, low-carbon share, imports, regional carbon intensity and alerts.
 
 Built to production patterns: data contracts, a dead-letter queue, deduplication with event-time watermarks, idempotent upserts for exactly-once results, chaos testing, unit tests and CI.

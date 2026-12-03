@@ -75,6 +75,28 @@ services:
       timeout: 5s
       retries: 10
 
+  grafana:
+    image: grafana/grafana:12.3.0
+    container_name: grafana
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Used by the provisioned data source (grafana/provisioning/datasources/postgres.yaml)
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      # Anyone can VIEW the dashboard without logging in (handy for demos); editing needs the admin login
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/gridpulse.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro   # data source + dashboard provider
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro   # dashboard JSON (source of truth = git)
+
   spark:
     # Spark 4.0 (the version behind current Databricks runtimes) + the psycopg Postgres driver
     build:

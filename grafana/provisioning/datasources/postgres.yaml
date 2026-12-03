@@ -1,0 +1,18 @@
+# Provisioned data source: Grafana creates it on startup, so nobody has to click through the UI.
+# ${...} values are read from the Grafana container's environment (which compose fills from .env).
+apiVersion: 1
+
+datasources:
+  - name: GridPulse Postgres
+    uid: gridpulse-pg            # fixed uid, so the dashboard JSON can reference it
+    type: grafana-postgresql-datasource
+    url: postgres:5432           # Grafana runs inside Docker -> service name, not localhost
+    user: ${POSTGRES_USER}
+    isDefault: true
+    editable: false
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable           # local only; a production database would require TLS
+      timeInterval: 5m           # our finest data granularity
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD}
